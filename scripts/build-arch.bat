@@ -304,8 +304,8 @@ copy %BUILD_FOLDER%\app\%BUILD_CONFIG%\remotePCR-Player.exe %DEPLOY_FOLDER%
 if !ERRORLEVEL! NEQ 0 goto Error
 
 echo Building portable package
-rem This must be done after WiX harvesting and signing, since the VCRT dlls are MS signed
-rem and should not be harvested for inclusion in the full installer
+rem rpcr: the MSI/bundle build is skipped (no WiX harvesting); the VCRT dlls are copied
+rem only into the portable zip layout.
 copy "%VC_REDIST_DLL_PATH%\*.dll" %DEPLOY_FOLDER%
 if !ERRORLEVEL! NEQ 0 goto Error
 
