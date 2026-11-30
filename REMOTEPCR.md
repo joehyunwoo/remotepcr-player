@@ -28,3 +28,14 @@
 - 실행 파일 `remotePCR-Player.exe`, 표시 이름 「remotePCR Player」.
 - 설정은 `HKCU\Software\remotePCR\Player`, 로그는 `%TEMP%\remotePCR-Player-<unix초>.log`. 손님 PC의 Moonlight 설정(`HKCU\Software\Moonlight Game Streaming Project`)은 건드리지 않는다.
 - 아이콘(`app/moonlight.ico`)은 임시 "R" 모노그램이다. remotePCR 로고가 정해지면 교체한다.
+- 스트림 창 아이콘도 Windows에서는 exe 아이콘(`IDI_ICON1`)을 쓴다(`app/streaming/session.cpp`).
+
+## 스트림 창과 마우스 (rpcr)
+
+- 설정이 없으면 창 모드(`WM_WINDOWED`)와 원격 데스크톱 마우스(`absoluteMouseMode = true`)가 기본이다. 실행기는 `--display-mode windowed --absolute-mouse`를 넘기며, CLI 옵션이 설정보다 우선한다(upstream 동작).
+- 창 모드 스트림 창은 항상 최대화 상태로 열린다. 제목 표시줄의 최소화·최대화·닫기를 그대로 쓴다.
+- 기본(원격 데스크톱 마우스)에서는 마우스가 창 밖으로 자유롭게 나간다.
+- 게임 모드: 제목 표시줄 오른쪽 클릭(또는 창 아이콘 클릭, Alt+Space)으로 여는 시스템 메뉴의 체크 항목 「게임 모드(마우스 가두기)」. 켜면 마우스를 창 안에 가둔다(상대 마우스, FPS용). 기존 단축키 Ctrl+Alt+Shift+M과 같은 전환이며 체크 표시는 현재 모드를 따른다.
+  - 메뉴 선택은 창 프로시저(subclass)에서 SDL 사용자 이벤트만 넣고, 실제 전환은 단축키와 같은 SDL 이벤트 루프(main 스레드)에서 한다.
+- 게임 모드에서 빠져나오기: 다른 창으로 가면(Alt+Tab, Windows 키) 가두기가 풀리고 모드는 게임 모드 그대로다. 스트림 화면을 다시 클릭하면 다시 갇힌다. 이 동작은 upstream(`SdlInputHandler::notifyFocusLost`, 창 모드 + 상대 마우스일 때)에 이미 있어 바꾸지 않았다. 전체 화면에서는 upstream이 풀지 않는다.
+- 창 없는 `pair --pin`은 90초 안에 끝나지 않으면 "Pairing timed out"을 남기고 코드 1로 끝난다.
