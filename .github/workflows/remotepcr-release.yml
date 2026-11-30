@@ -1,6 +1,6 @@
 name: remotePCR Player release
 permissions:
-  contents: write
+  contents: read
 
 on:
   push:
@@ -11,6 +11,12 @@ on:
 jobs:
   build-windows:
     runs-on: windows-2025
+    permissions:
+      contents: read
+    outputs:
+      artifact_name: ${{ steps.pkg.outputs.artifact_name }}
+      zip_name: ${{ steps.pkg.outputs.zip_name }}
+      zip_sha256: ${{ steps.pkg.outputs.zip_sha256 }}
     env:
       QT_VERSION: 6.12.0
     steps:
@@ -54,6 +60,7 @@ jobs:
           CI_VERSION: ${{ env.RPCR_VERSION }}
 
       - name: Package zip
+        id: pkg
         shell: pwsh
         run: |
           $deploy = "build/deploy-x64-release"
@@ -67,31 +74,48 @@ jobs:
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ascii
           "ZIP_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "artifact_name=remotePCR-Player-$($env:RPCR_VERSION)-x64" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "zip_name=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "zip_sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "$hash  $zip"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
-          name: remotePCR-Player-${{ env.RPCR_VERSION }}-x64
+          name: ${{ steps.pkg.outputs.artifact_name }}
           path: |
             ${{ env.ZIP_NAME }}
             ${{ env.ZIP_NAME }}.sha256
           compression-level: 0
           if-no-files-found: error
 
-      - name: Publish release (tag only)
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+
+  # Only this job can write to the repo (create the release), and only for tags.
+  release:
+    needs: build-windows
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build output
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ needs.build-windows.outputs.artifact_name }}
+          path: dist
+
+      - name: Publish release
+        # softprops/action-gh-release v2.6.2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           files: |
-            ${{ env.ZIP_NAME }}
-            ${{ env.ZIP_NAME }}.sha256
+            dist/${{ needs.build-windows.outputs.zip_name }}
+            dist/${{ needs.build-windows.outputs.zip_name }}.sha256
           body: |
-            remotePCR Player ${{ env.RPCR_VERSION }} (Windows x64)
+            remotePCR Player ${{ github.ref_name }} (Windows x64)
 
-            SHA-256 (`${{ env.ZIP_NAME }}`):
+            SHA-256 (`${{ needs.build-windows.outputs.zip_name }}`):
 
             ```
-            ${{ env.ZIP_SHA256 }}
+            ${{ needs.build-windows.outputs.zip_sha256 }}
             ```
