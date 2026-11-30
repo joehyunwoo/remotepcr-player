@@ -4,12 +4,15 @@ import QtQuick.Controls 2.2
 import ComputerManager 1.0
 
 Item {
+    // rpcr: one fixed connecting message instead of Moonlight's stage texts
+    readonly property string connectingText: "remotePCR Player · 연결 중…"
+
     function onSearchingComputer() {
-        stageLabel.text = qsTr("Establishing connection to PC...")
+        stageLabel.text = connectingText
     }
 
     function onSearchingApp() {
-        stageLabel.text = qsTr("Loading app list...")
+        stageLabel.text = connectingText
     }
 
     function onSessionCreated(appName, session) {
@@ -57,6 +60,7 @@ Item {
 
         Label {
             id: stageLabel
+            text: connectingText
             height: stageSpinner.height
             font.pointSize: 20
             verticalAlignment: Text.AlignVCenter

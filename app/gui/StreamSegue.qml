@@ -9,15 +9,16 @@ import SystemProperties 1.0
 Item {
     property Session session
     property string appName
-    property string stageText : isResume ? qsTr("Resuming %1...").arg(appName) :
-                                           qsTr("Starting %1...").arg(appName)
+    // rpcr: one fixed connecting message (same as CliStartStreamSegue.qml)
+    readonly property string connectingText: "remotePCR Player · 연결 중…"
+    property string stageText : connectingText
     property bool isResume : false
     property bool quitAfter : false
 
     function stageStarting(stage)
     {
-        // Update the spinner text
-        stageText = qsTr("Starting %1...").arg(stage)
+        // rpcr: keep the fixed connecting message for every stage
+        stageText = connectingText
     }
 
     function stageFailed(stage, errorCode, failingPorts)

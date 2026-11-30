@@ -943,9 +943,11 @@ int main(int argc, char *argv[])
     }
 #endif
 
-#ifndef Q_OS_DARWIN
+#if !defined(Q_OS_DARWIN) && !defined(Q_OS_WIN32)
     // Set the window icon except on macOS where we want to keep the
     // modified macOS 11 style rounded corner icon.
+    // rpcr: and except on Windows, where Qt then uses the exe icon
+    // (IDI_ICON1 from RC_ICONS) instead of the Moonlight logo.
     app.setWindowIcon(QIcon(":/res/moonlight.svg"));
 #endif
 
