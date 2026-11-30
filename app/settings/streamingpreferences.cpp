@@ -133,7 +133,8 @@ void StreamingPreferences::reload()
     gameOptimizations = settings.value(SER_GAMEOPTS, true).toBool();
     playAudioOnHost = settings.value(SER_HOSTAUDIO, false).toBool();
     multiController = settings.value(SER_MULTICONT, true).toBool();
-    enableMdns = settings.value(SER_MDNS, true).toBool();
+    // rpcr: launcher always passes the address; no mDNS (avoids UDP 5353)
+    enableMdns = settings.value(SER_MDNS, false).toBool();
     quitAppAfter = settings.value(SER_QUITAPPAFTER, false).toBool();
     // rpcr: remote desktop mouse mode by default (mouse can leave the stream window)
     absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, true).toBool();
