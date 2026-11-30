@@ -45,7 +45,7 @@
 ## 우리 커밋 목록 (upstream v6.2.0 대비)
 
 - `ci: remotePCR Windows 릴리스 워크플로 추가, upstream 워크플로 제거`: 태그 `v*-rpcr.*` 푸시로 Windows x64 zip을 빌드하고 릴리스를 만든다.
-- `rpcr: 이름·아이콘·설정 위치`: 실행 파일·표시 이름 변경, 설정을 `HKCU\SoftwareemotePCR\Player`로 분리, 임시 아이콘.
+- `rpcr: 이름·아이콘·설정 위치`: 실행 파일·표시 이름 변경, 설정을 `HKCU\Software\remotePCR\Player`로 분리, 임시 아이콘.
 - `rpcr: 표시 이름은 QGuiApplication 생성 뒤에 설정`: 표시 이름 설정 시점 수정.
 - `rpcr: MSI 소스 경로의 exe 이름 오타 수정`: WiX 경로의 exe 이름 정정.
 - `rpcr: 명령 허용 목록`: 실행기에서 쓰는 CLI 명령만 허용한다.
