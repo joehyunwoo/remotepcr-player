@@ -1010,6 +1010,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     QString initialView;
     bool hasGUI = true;
+    ComputerManager* headlessComputerManager = nullptr;
 
     switch (commandLineParserResult) {
     case GlobalCommandLineParser::StreamRequested:
@@ -1026,16 +1027,33 @@ int main(int argc, char *argv[])
         }
     case GlobalCommandLineParser::PairRequested:
         {
-            initialView = "qrc:/gui/CliPair.qml";
             PairCommandLineParser pairParser;
             pairParser.parse(app.arguments());
+
+            // rpcr: the remotePCR launcher always passes --pin
+            if (pairParser.getPredefinedPin().isEmpty()) {
+                return showLauncherOnlyInfo();
+            }
+
+            // rpcr: headless pairing. No window and no PIN prompt or completion
+            // dialog; the event loop keeps running until the launcher reports
+            // success or failure, then we exit with 0 or 1. Never log the PIN.
             auto launcher = new CliPair::Launcher(pairParser.getHost(), pairParser.getPredefinedPin(), &app);
-            engine.rootContext()->setContextProperty("launcher", launcher);
+            QObject::connect(launcher, &CliPair::Launcher::success, &app, []() {
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Pairing completed successfully");
+                QCoreApplication::exit(0);
+            }, Qt::QueuedConnection);
+            QObject::connect(launcher, &CliPair::Launcher::failed, &app, [](QString text) {
+                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Pairing failed: %s", qPrintable(text));
+                QCoreApplication::exit(1);
+            }, Qt::QueuedConnection);
+            headlessComputerManager = new ComputerManager(StreamingPreferences::get());
+            launcher->execute(headlessComputerManager);
+            hasGUI = false;
             break;
         }
     default:
-        // rpcr: rejected by the allowlist above (PC list, list, quit)
-        Q_UNREACHABLE();
+        // rpcr: already rejected by the allowlist above (PC list, list, quit)
         return showLauncherOnlyInfo();
     }
 
@@ -1054,6 +1072,10 @@ int main(int argc, char *argv[])
     // Give worker tasks time to properly exit. Fixes PendingQuitTask
     // sometimes freezing and blocking process exit.
     QThreadPool::globalInstance()->waitForDone(30000);
+
+    // rpcr: the ComputerManager destructor finishes any pending host flush,
+    // which persists the newly paired server certificate to QSettings.
+    delete headlessComputerManager;
 
     // Restore the default logger for all libraries before shutting down ours
 #if SDL_VERSION_ATLEAST(3, 0, 0)
