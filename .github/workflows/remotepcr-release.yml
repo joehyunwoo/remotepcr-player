@@ -21,7 +21,7 @@ jobs:
       QT_VERSION: 6.12.0
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: 'recursive'
           fetch-depth: 1
@@ -41,7 +41,7 @@ jobs:
         run: powershell ./setup-deps.ps1
 
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           cache: true
           set-env: false
@@ -80,7 +80,7 @@ jobs:
           Write-Host "$hash  $zip"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ steps.pkg.outputs.artifact_name }}
           path: |
@@ -99,7 +99,7 @@ jobs:
       contents: write
     steps:
       - name: Download build output
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: ${{ needs.build-windows.outputs.artifact_name }}
           path: dist
