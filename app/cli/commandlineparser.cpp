@@ -168,11 +168,14 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
     parser.parse(args);
     auto posArgs = parser.positionalArguments();
 
+    // rpcr: remotePCR Player only runs 'pair' and 'stream'. Help, version, no
+    // arguments and any other action return NormalStartRequested, which main()
+    // turns into the "use the remotePCR launcher" info box (exit code 1).
+    if (parser.isSet("help") || parser.isSet("help-all") || parser.isSet("version")) {
+        return NormalStartRequested;
+    }
+
     if (posArgs.isEmpty()) {
-        // This method will not return and terminates the process if --version
-        // or --help is specified
-        parser.handleHelpAndVersionOptions();
-        parser.handleUnknownOptions();
         return NormalStartRequested;
     }
     else {
@@ -195,7 +198,7 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
             }
         }
 
-        parser.showError("Invalid action");
+        return NormalStartRequested;
     }
 }
 

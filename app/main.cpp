@@ -418,6 +418,22 @@ void configureSignalHandlers()
 
 #endif
 
+// rpcr: Shown for anything other than 'pair <host> --pin <pin>' and 'stream'.
+// Guests must start remotePCR Player from the remotePCR launcher.
+static int showLauncherOnlyInfo()
+{
+    // Korean "Please connect from the remotePCR launcher" as escaped UTF-8 bytes,
+    // so the build does not depend on the compiler's source charset.
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "Unsupported command line; showing launcher-only info box");
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,
+                             "remotePCR Player",
+                             "remotePCR \xEC\x8B\xA4\xED\x96\x89\xEA\xB8\xB0\xEC\x97\x90\xEC\x84\x9C "
+                             "\xEC\xA0\x91\xEC\x86\x8D\xED\x95\x98\xEC\x84\xB8\xEC\x9A\x94",
+                             nullptr);
+    return 1;
+}
+
 int main(int argc, char *argv[])
 {
     SDL_SetMainReady();
@@ -806,6 +822,13 @@ int main(int argc, char *argv[])
 
     GlobalCommandLineParser parser;
     GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(app.arguments());
+
+    // rpcr: command allowlist. Only 'pair' and 'stream' run; no PC list UI.
+    if (commandLineParserResult != GlobalCommandLineParser::PairRequested &&
+            commandLineParserResult != GlobalCommandLineParser::StreamRequested) {
+        return showLauncherOnlyInfo();
+    }
+
     switch (commandLineParserResult) {
     case GlobalCommandLineParser::ListRequested:
         // Don't log to the console since it will jumble the command output
@@ -989,9 +1012,6 @@ int main(int argc, char *argv[])
     bool hasGUI = true;
 
     switch (commandLineParserResult) {
-    case GlobalCommandLineParser::NormalStartRequested:
-        initialView = "qrc:/gui/PcView.qml";
-        break;
     case GlobalCommandLineParser::StreamRequested:
         {
             initialView = "qrc:/gui/CliStartStreamSegue.qml";
@@ -1004,15 +1024,6 @@ int main(int argc, char *argv[])
             engine.rootContext()->setContextProperty("launcher", launcher);
             break;
         }
-    case GlobalCommandLineParser::QuitRequested:
-        {
-            initialView = "qrc:/gui/CliQuitStreamSegue.qml";
-            QuitCommandLineParser quitParser;
-            quitParser.parse(app.arguments());
-            auto launcher = new CliQuitStream::Launcher(quitParser.getHost(), &app);
-            engine.rootContext()->setContextProperty("launcher", launcher);
-            break;
-        }
     case GlobalCommandLineParser::PairRequested:
         {
             initialView = "qrc:/gui/CliPair.qml";
@@ -1022,15 +1033,10 @@ int main(int argc, char *argv[])
             engine.rootContext()->setContextProperty("launcher", launcher);
             break;
         }
-    case GlobalCommandLineParser::ListRequested:
-        {
-            ListCommandLineParser listParser;
-            listParser.parse(app.arguments());
-            auto launcher = new CliListApps::Launcher(listParser.getHost(), listParser, &app);
-            launcher->execute(new ComputerManager(StreamingPreferences::get()));
-            hasGUI = false;
-            break;
-        }
+    default:
+        // rpcr: rejected by the allowlist above (PC list, list, quit)
+        Q_UNREACHABLE();
+        return showLauncherOnlyInfo();
     }
 
     if (hasGUI) {
