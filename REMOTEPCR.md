@@ -13,7 +13,7 @@
 ## 원래 프로젝트 새 버전 반영 순서
 1. `git remote add upstream-src https://github.com/moonlight-stream/moonlight-qt.git` (최초 1회) 후 `git fetch upstream-src --tags`
 2. `upstream` 브랜치를 새 태그로 옮긴다: `git checkout upstream && git reset --hard vX.Y.Z && git submodule update --init --recursive && git push -f origin upstream`
-3. `main`에 합친다: `git checkout main && git merge upstream` (충돌은 우리 변경 쪽을 기준으로 정리)
+3. `main`의 작은 관심사별 커밋을 새 태그 위로 리베이스한다: `git checkout main && git rebase upstream` (충돌은 우리 변경 쪽을 기준으로 정리, 푸시는 `--force-with-lease`)
 4. 수동 실행(`workflow_dispatch`)으로 CI 빌드를 확인하고, 설치·실행을 손으로 점검한다.
 5. 통과하면 새 릴리스 태그를 건다.
 
@@ -59,4 +59,4 @@
 - `docs: 스트림 창·게임 모드 동작 정리`: 위 동작 문서화.
 - `ci: 빌드 잡은 읽기 권한만, 릴리스 잡만 쓰기 권한(태그 전용), 릴리스 액션 SHA 고정`: 워크플로 최소 권한.
 - `ci: .sha256 파일을 LF 줄바꿈으로 기록`: `<소문자 해시>  <zip 이름>` 형식, LF.
-- `rpcr: upstream MSI/번들 빌드 생략(Moonlight 설정 삭제 방지)`: upstream MSI 제거 동작이 Moonlight 설정을 지우고 번들이 Moonlight.exe를 실행하므로 zip만 배포한다. `wix/` 소스는 upstream 병합 편의를 위해 남긴다.
+- `rpcr: upstream MSI/번들 빌드 생략(Moonlight 설정 삭제 방지)`: upstream MSI 제거 동작이 Moonlight 설정을 지우고 번들이 Moonlight.exe를 실행하므로 zip만 배포한다. `wix/` 소스는 upstream 리베이스 편의를 위해 남긴다.
