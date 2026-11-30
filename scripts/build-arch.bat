@@ -232,6 +232,8 @@ if "%ML_SYMBOL_ARCHIVE%" NEQ "" (
 echo Copying DLL dependencies
 copy %SOURCE_ROOT%\libs\windows\lib\%ARCH%\*.dll %DEPLOY_FOLDER%
 if !ERRORLEVEL! NEQ 0 goto Error
+rem rpcr: Discord integration is not built, so do not ship its DLL
+if exist %DEPLOY_FOLDER%\discord-rpc.dll del %DEPLOY_FOLDER%\discord-rpc.dll
 
 echo Copying AntiHooking.dll
 copy %BUILD_FOLDER%\AntiHooking\%BUILD_CONFIG%\AntiHooking.dll %DEPLOY_FOLDER%

@@ -368,10 +368,8 @@ ApplicationWindow {
                     updateButton.visible = true
                 }
 
-                Component.onCompleted: {
-                    AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
-                    AutoUpdateChecker.start()
-                }
+                // rpcr: no update check against moonlight-stream.org.
+                // remotePCR Player updates come from the remotePCR launcher.
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)

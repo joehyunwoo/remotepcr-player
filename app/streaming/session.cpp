@@ -78,7 +78,8 @@ void Session::clStageFailed(int stage, int errorCode)
 {
     // Perform the port test now, while we're on the async connection thread and not blocking the UI.
     unsigned int portFlags = LiGetPortFlagsFromStage(stage);
-    s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
+    // rpcr: no connectivity test against moonlight-stream.org
+    s_ActiveSession->m_PortTestResults = ML_TEST_RESULT_INCONCLUSIVE;
 
     char failingPorts[128];
     LiStringifyPortFlags(portFlags, ", ", failingPorts, sizeof(failingPorts));
@@ -88,7 +89,8 @@ void Session::clStageFailed(int stage, int errorCode)
 void Session::clConnectionTerminated(int errorCode)
 {
     unsigned int portFlags = LiGetPortFlagsFromTerminationErrorCode(errorCode);
-    s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
+    // rpcr: no connectivity test against moonlight-stream.org
+    s_ActiveSession->m_PortTestResults = ML_TEST_RESULT_INCONCLUSIVE;
 
     // Display the termination dialog if this was not intended
     switch (errorCode) {

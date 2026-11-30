@@ -16,11 +16,8 @@ MappingManager::MappingManager()
 {
     QSettings settings;
 
-    // Load updated mappings from the Internet once per Moonlight launch
-    if (s_MappingFetcher == nullptr) {
-        s_MappingFetcher = new MappingFetcher();
-        s_MappingFetcher->start();
-    }
+    // rpcr: do not download gamepad mappings from moonlight-stream.org.
+    // The bundled gamecontrollerdb.txt and SDL's built-in mappings are used.
 
     // First load existing saved mappings. This ensures the user's
     // hints can always override the old data.

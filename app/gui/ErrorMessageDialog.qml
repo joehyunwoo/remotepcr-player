@@ -4,5 +4,6 @@ import QtQuick.Controls 2.2
 import SystemProperties 1.0
 
 NavigableMessageDialog {
-    standardButtons: Dialog.Ok | (SystemProperties.hasBrowser ? Dialog.Help : 0)
+    // rpcr: no Help button that opens the Moonlight docs site
+    standardButtons: Dialog.Ok
 }
