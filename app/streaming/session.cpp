@@ -112,6 +112,33 @@ static void rpcrSyncGameModeMenu(SDL_Window* window, bool gameMode)
 
     CheckMenuItem(menu, RPCR_IDM_GAME_MODE, MF_BYCOMMAND | (gameMode ? MF_CHECKED : MF_UNCHECKED));
 }
+
+// rpcr: the exe icon resource (qmake RC_ICONS names it IDI_ICON1)
+static bool rpcrSetExeWindowIcon(SDL_Window* window)
+{
+    HWND hwnd = rpcrGetHwnd(window);
+    if (hwnd == nullptr) {
+        return false;
+    }
+
+    HINSTANCE module = GetModuleHandleW(nullptr);
+    HICON bigIcon = (HICON)LoadImageW(module, L"IDI_ICON1", IMAGE_ICON,
+                                      GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON),
+                                      LR_SHARED);
+    HICON smallIcon = (HICON)LoadImageW(module, L"IDI_ICON1", IMAGE_ICON,
+                                        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
+                                        LR_SHARED);
+    if (bigIcon == nullptr || smallIcon == nullptr) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "Failed to load exe icon: %lu",
+                    GetLastError());
+        return false;
+    }
+
+    SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)bigIcon);
+    SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
+    return true;
+}
 #endif
 
 CONNECTION_LISTENER_CALLBACKS Session::k_ConnCallbacks = {
@@ -1970,7 +1997,12 @@ void Session::exec()
                                                                   32,
                                                                   4 * svgImage.width(),
                                                                   SDL_PIXELFORMAT_RGBA32);
-#ifndef Q_OS_DARWIN
+#if defined(Q_OS_WIN32)
+    // rpcr: use the remotePCR Player exe icon, not the Moonlight logo
+    if (!rpcrSetExeWindowIcon(m_Window) && iconSurface != nullptr) {
+        SDL_SetWindowIcon(m_Window, iconSurface);
+    }
+#elif !defined(Q_OS_DARWIN)
     // Other platforms seem to preserve our Qt icon when creating a new window.
     if (iconSurface != nullptr) {
         // This must be called before entering full-screen mode on Windows
