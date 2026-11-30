@@ -1,0 +1,97 @@
+name: remotePCR Player release
+permissions:
+  contents: write
+
+on:
+  push:
+    tags:
+      - 'v*-rpcr.*'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-2025
+    env:
+      QT_VERSION: 6.12.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          submodules: 'recursive'
+          fetch-depth: 1
+
+      - name: Determine version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME -replace '^v', ''
+          } else {
+            $v = "0.0.0-dev.$env:GITHUB_RUN_NUMBER"
+          }
+          "RPCR_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "version = $v"
+
+      - name: Download dependencies
+        run: powershell ./setup-deps.ps1
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          cache: true
+          set-env: false
+          add-tools-to-path: false
+          tools: 'tools_qtcreator_gui'
+          version: ${{ env.QT_VERSION }}
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+
+      - name: Build x64
+        shell: cmd
+        run: |
+          set "PATH=%QT_PATH%;%PATH%"
+          scripts\build-arch.bat Release x64
+        env:
+          QT_PATH: ${{ runner.workspace }}\Qt\${{ env.QT_VERSION }}\msvc2022_64\bin
+          CI_VERSION: ${{ env.RPCR_VERSION }}
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $deploy = "build/deploy-x64-release"
+          Remove-Item "$deploy/portable.dat", "$deploy/portable.dat.inactive" -Force -ErrorAction SilentlyContinue
+          if (-not (Test-Path "$deploy/LICENSE")) {
+            Copy-Item LICENSE "$deploy/LICENSE"
+          }
+          Set-Content -Path "$deploy/remotepcr-version.txt" -Value $env:RPCR_VERSION -Encoding ascii
+          $zip = "remotePCR-Player-$($env:RPCR_VERSION)-x64.zip"
+          Compress-Archive -Path "$deploy/*" -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ascii
+          "ZIP_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "$hash  $zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: remotePCR-Player-${{ env.RPCR_VERSION }}-x64
+          path: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.ZIP_NAME }}.sha256
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Publish release (tag only)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.ZIP_NAME }}.sha256
+          body: |
+            remotePCR Player ${{ env.RPCR_VERSION }} (Windows x64)
+
+            SHA-256 (`${{ env.ZIP_NAME }}`):
+
+            ```
+            ${{ env.ZIP_SHA256 }}
+            ```
