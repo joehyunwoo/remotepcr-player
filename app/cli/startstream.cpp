@@ -87,7 +87,7 @@ public:
                 } else {
                     m_State = StateFailure;
                     QString msg = QObject::tr("Computer %1 has not been paired. "
-                                              "Please open Moonlight to pair before streaming.")
+                                              "Please reconnect from the remotePCR launcher.")
                             .arg(event.computer->name);
                     emit q->failed(msg);
                 }

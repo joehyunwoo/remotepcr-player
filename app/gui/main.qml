@@ -389,8 +389,10 @@ ApplicationWindow {
 
                 Shortcut {
                     id: helpShortcut
+                    // rpcr: help button is hidden; F1 must not open moonlight docs
+                    enabled: false
                     sequence: StandardKey.HelpContents
-                    onActivated: helpButton.clicked()
+                    onActivated: {}
                 }
 
                 // TODO need to make sure browser is brought to foreground.
