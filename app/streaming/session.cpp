@@ -1840,6 +1840,13 @@ void Session::exec()
 #endif
     }
 
+    // rpcr: a windowed stream always opens maximized (normal title bar with
+    // minimize/maximize/close), regardless of the state of our Qt window.
+    if (!m_IsFullScreen) {
+        defaultWindowFlags &= ~SDL_WINDOW_MINIMIZED;
+        defaultWindowFlags |= SDL_WINDOW_MAXIMIZED;
+    }
+
     // We use only the computer name on macOS to match Apple conventions where the
     // app name is featured in the menu bar and the document name is in the title bar.
 #ifdef Q_OS_DARWIN
