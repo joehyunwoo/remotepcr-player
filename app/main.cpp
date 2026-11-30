@@ -431,7 +431,6 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("remotePCR");
     QCoreApplication::setOrganizationDomain("");
     QCoreApplication::setApplicationName("Player");
-    QCoreApplication::setApplicationDisplayName("remotePCR Player");
 
     if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
@@ -755,6 +754,7 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
+    QGuiApplication::setApplicationDisplayName("remotePCR Player");
 
 #ifdef Q_OS_DARWIN
     // macOS defaults "Keyboard navigation" to text fields and lists only, which
