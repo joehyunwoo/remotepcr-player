@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QTemporaryFile>
 #include <QRegularExpression>
+#include <QTimer>
 
 #ifdef Q_OS_UNIX
 #include <sys/socket.h>
@@ -1049,6 +1050,12 @@ int main(int argc, char *argv[])
                 SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Pairing failed: %s", qPrintable(text));
                 QCoreApplication::exit(1);
             }, Qt::QueuedConnection);
+            // rpcr: watchdog so the windowless process can't hang forever
+            // (e.g. the PIN is never entered on the host)
+            QTimer::singleShot(90 * 1000, &app, []() {
+                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Pairing timed out");
+                QCoreApplication::exit(1);
+            });
             headlessComputerManager = new ComputerManager(StreamingPreferences::get());
             launcher->execute(headlessComputerManager);
             hasGUI = false;
