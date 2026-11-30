@@ -60,3 +60,7 @@
 - `ci: 빌드 잡은 읽기 권한만, 릴리스 잡만 쓰기 권한(태그 전용), 릴리스 액션 SHA 고정`: 워크플로 최소 권한.
 - `ci: .sha256 파일을 LF 줄바꿈으로 기록`: `<소문자 해시>  <zip 이름>` 형식, LF.
 - `rpcr: upstream MSI/번들 빌드 생략(Moonlight 설정 삭제 방지)`: upstream MSI 제거 동작이 Moonlight 설정을 지우고 번들이 Moonlight.exe를 실행하므로 zip만 배포한다. `wix/` 소스는 upstream 리베이스 편의를 위해 남긴다.
+- `rpcr: mDNS 기본 끔 (실행기가 주소를 직접 넘김)`: `enableMdns` 기본값 false. pair·스트림 중 UDP 5353을 열지 않는다.
+- `rpcr: 손님에게 보이는 Moonlight 문구·F1 도움말 제거`: 미페어 안내·게임패드 경고 문구 정리, F1 도움말 단축키 비활성.
+- `ci: 모든 액션 SHA 고정`: checkout·install-qt-action·upload/download-artifact도 커밋 SHA로 고정(버전은 주석).
+- `rpcr: build-arch 주석 정리 (WiX harvesting 없음)`, `docs: upstream 반영은 리베이스`.
