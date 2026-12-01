@@ -136,8 +136,7 @@ void StreamingPreferences::reload()
     // rpcr: launcher always passes the address; no mDNS (avoids UDP 5353)
     enableMdns = settings.value(SER_MDNS, false).toBool();
     quitAppAfter = settings.value(SER_QUITAPPAFTER, false).toBool();
-    // rpcr: remote desktop mouse mode by default (mouse can leave the stream window)
-    absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, true).toBool();
+    absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, false).toBool();
     absoluteTouchMode = settings.value(SER_ABSTOUCHMODE, true).toBool();
     framePacing = settings.value(SER_FRAMEPACING, false).toBool();
     connectionWarnings = settings.value(SER_CONNWARNINGS, true).toBool();
@@ -164,9 +163,10 @@ void StreamingPreferences::reload()
                                                   static_cast<int>(VideoDecoderSelection::VDS_AUTO)).toInt());
     rendererSelection = static_cast<RendererSelection>(settings.value(SER_RENDERER,
                                                   static_cast<int>(RendererSelection::RS_AUTO)).toInt());
-    // rpcr: windowed by default (the stream window opens maximized with a title bar)
     windowMode = static_cast<WindowMode>(settings.value(SER_WINDOWMODE,
-                                                        static_cast<int>(WindowMode::WM_WINDOWED)).toInt());
+                                                        // Try to load from the old preference value too
+                                                        static_cast<int>(settings.value(SER_FULLSCREEN, true).toBool() ?
+                                                                             recommendedFullScreenMode : WindowMode::WM_WINDOWED)).toInt());
     uiDisplayMode = static_cast<UIDisplayMode>(settings.value(SER_UIDISPLAYMODE,
                                                static_cast<int>(settings.value(SER_STARTWINDOWED, true).toBool() ? UIDisplayMode::UI_WINDOWED
                                                                                                                  : UIDisplayMode::UI_MAXIMIZED)).toInt());
