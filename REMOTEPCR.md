@@ -32,14 +32,11 @@
 - 아이콘(`app/moonlight.ico`)은 임시 "R" 모노그램이다. remotePCR 로고가 정해지면 교체한다.
 - 스트림 창 아이콘도 Windows에서는 exe 아이콘(`IDI_ICON1`)을 쓴다(`app/streaming/session.cpp`).
 
-## 스트림 창과 마우스 (rpcr)
+## 스트림 창과 마우스
 
-- 설정이 없으면 창 모드(`WM_WINDOWED`)와 원격 데스크톱 마우스(`absoluteMouseMode = true`)가 기본이다. 실행기는 `--display-mode windowed --absolute-mouse`를 넘기며, CLI 옵션이 설정보다 우선한다(upstream 동작).
-- 창 모드 스트림 창은 항상 최대화 상태로 열린다. 제목 표시줄의 최소화·최대화·닫기를 그대로 쓴다.
-- 기본(원격 데스크톱 마우스)에서는 마우스가 창 밖으로 자유롭게 나간다.
-- 게임 모드: 제목 표시줄 오른쪽 클릭(또는 창 아이콘 클릭, Alt+Space)으로 여는 시스템 메뉴의 체크 항목 「게임 모드(마우스 가두기)」. 켜면 마우스를 창 안에 가둔다(상대 마우스, FPS용). 기존 단축키 Ctrl+Alt+Shift+M과 같은 전환이며 체크 표시는 현재 모드를 따른다.
-  - 메뉴 선택은 창 프로시저(subclass)에서 SDL 사용자 이벤트만 넣고, 실제 전환은 단축키와 같은 SDL 이벤트 루프(main 스레드)에서 한다.
-- 게임 모드에서 빠져나오기: 다른 창으로 가면(Alt+Tab, Windows 키) 가두기가 풀리고 모드는 게임 모드 그대로다. 스트림 화면을 다시 클릭하면 다시 갇힌다. 이 동작은 upstream(`SdlInputHandler::notifyFocusLost`, 창 모드 + 상대 마우스일 때)에 이미 있어 바꾸지 않았다. 전체 화면에서는 upstream이 풀지 않는다.
+- 스트림 창과 마우스는 upstream 기본 그대로다. 실행기는 `--display-mode borderless`(테두리 없는 전체 화면)로 열고 원격 데스크톱 마우스는 켜지 않는다.
+- 빠져나오기는 upstream 단축키·Alt+Tab을 쓴다(Ctrl+Alt+Shift+Z 마우스 잡기/풀기, Ctrl+Alt+Shift+X 창/전체 화면 전환).
+- rpcr.1~2에는 창 모드 최대화·자유 마우스 기본과 시스템 메뉴 「게임 모드」가 있었으나, 실기 확인에서 좌우 검은 띠(창 안쪽과 원격 화면 비율 차이)와 마우스가 잡힌 동안 Alt+Space가 원격으로 가는 문제로 rpcr.3에서 되돌렸다.
 - 창 없는 `pair --pin`은 90초 안에 끝나지 않으면 "Pairing timed out"을 남기고 로그를 비운 뒤 그 자리에서 프로세스를 코드 1로 끝낸다(`std::_Exit`). 페어링 작업이 시간 제한 없는 요청에 걸려 있을 수 있어 일반 종료 경로(스레드 풀 대기, ComputerManager 삭제)를 타지 않는다. 시간 초과된 pair는 아무 상태(인증서·호스트 정보)도 저장하지 않는다.
 
 ## 우리 커밋 목록 (upstream v6.2.0 대비)
@@ -52,11 +49,10 @@
 - `rpcr: PIN 창 제거`: 페어링 PIN 창 대신 CLI로 PIN을 받는다.
 - `rpcr: 연결 중 창`: 연결 중 안내 창.
 - `rpcr: 바깥 연결 끔`: 업데이트 확인·Discord 등 바깥 연결 제거.
-- `rpcr: 최대화 창·자유 마우스 기본`: 창 모드 최대화, 원격 데스크톱 마우스 기본.
-- `rpcr: 게임 모드 메뉴`: 시스템 메뉴의 게임 모드(마우스 가두기) 전환.
+- `rpcr: 최대화 창·자유 마우스 기본`, `rpcr: 게임 모드 메뉴`: rpcr.3에서 되돌림(아래 되돌림 커밋).
 - `rpcr: 스트림 창 아이콘`: 스트림 창에 exe 아이콘 사용.
 - `rpcr: 창 없는 pair 시간 제한`, `rpcr: pair 시간 초과 시 즉시 종료`: pair가 90초 안에 안 끝나면 정리하고 종료.
-- `docs: 스트림 창·게임 모드 동작 정리`: 위 동작 문서화.
+- `docs: 스트림 창·게임 모드 동작 정리`: 위 동작 문서화(rpcr.3에서 갱신).
 - `ci: 빌드 잡은 읽기 권한만, 릴리스 잡만 쓰기 권한(태그 전용), 릴리스 액션 SHA 고정`: 워크플로 최소 권한.
 - `ci: .sha256 파일을 LF 줄바꿈으로 기록`: `<소문자 해시>  <zip 이름>` 형식, LF.
 - `rpcr: upstream MSI/번들 빌드 생략(Moonlight 설정 삭제 방지)`: upstream MSI 제거 동작이 Moonlight 설정을 지우고 번들이 Moonlight.exe를 실행하므로 zip만 배포한다. `wix/` 소스는 upstream 리베이스 편의를 위해 남긴다.
@@ -64,3 +60,4 @@
 - `rpcr: 손님에게 보이는 Moonlight 문구·F1 도움말 제거`: 미페어 안내·게임패드 경고 문구 정리, F1 도움말 단축키 비활성.
 - `ci: 모든 액션 SHA 고정`: checkout·install-qt-action·upload/download-artifact도 커밋 SHA로 고정(버전은 주석).
 - `rpcr: build-arch 주석 정리 (WiX harvesting 없음)`, `docs: upstream 반영은 리베이스`.
+- `rpcr: 게임 모드 메뉴 제거 (1370e24c 되돌림)`, `rpcr: 기본값을 upstream대로 (5bb28ede 되돌림)`: rpcr.3. 실행기는 borderless로 연다.
