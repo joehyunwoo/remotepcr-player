@@ -350,18 +350,6 @@ bool SdlInputHandler::isSystemKeyCaptureActive()
     return true;
 }
 
-void SdlInputHandler::toggleMouseMode()
-{
-    // Uncapture input
-    setCaptureActive(false);
-
-    // Toggle mouse mode
-    m_AbsoluteMouseMode = !m_AbsoluteMouseMode;
-
-    // Recapture input
-    setCaptureActive(true);
-}
-
 void SdlInputHandler::setCaptureActive(bool active)
 {
     if (active) {

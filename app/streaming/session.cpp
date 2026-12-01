@@ -49,30 +49,6 @@
 
 #ifdef Q_OS_WIN32
 #include <SDL_syswm.h>
-#include <commctrl.h>
-
-// rpcr: "game mode" item in the Windows system menu of the stream window
-#define SDL_CODE_RPCR_TOGGLE_GAME_MODE 200
-
-// WM_SYSCOMMAND IDs must be below 0xF000 with the low 4 bits clear
-#define RPCR_IDM_GAME_MODE 0x1F50
-#define RPCR_GAME_MODE_SUBCLASS_ID 0x52504352
-
-static LRESULT CALLBACK rpcrGameModeSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
-                                                 UINT_PTR, DWORD_PTR)
-{
-    if (msg == WM_SYSCOMMAND && (wParam & 0xFFF0) == RPCR_IDM_GAME_MODE) {
-        // Only queue a request here. The toggle itself runs in the SDL event
-        // loop of Session::exec(), the same place the key combo is handled.
-        SDL_Event event = {};
-        event.type = SDL_USEREVENT;
-        event.user.code = SDL_CODE_RPCR_TOGGLE_GAME_MODE;
-        SDL_PushEvent(&event);
-        return 0;
-    }
-
-    return DefSubclassProc(hwnd, msg, wParam, lParam);
-}
 
 static HWND rpcrGetHwnd(SDL_Window* window)
 {
@@ -82,35 +58,6 @@ static HWND rpcrGetHwnd(SDL_Window* window)
         return nullptr;
     }
     return info.info.win.window;
-}
-
-// Adds the menu item if this HWND doesn't have it yet (SDL may recreate the
-// window) and makes the checkmark follow the current mouse mode.
-static void rpcrSyncGameModeMenu(SDL_Window* window, bool gameMode)
-{
-    HWND hwnd = rpcrGetHwnd(window);
-    if (hwnd == nullptr) {
-        return;
-    }
-
-    HMENU menu = GetSystemMenu(hwnd, FALSE);
-    if (menu == nullptr) {
-        return;
-    }
-
-    if (GetMenuState(menu, RPCR_IDM_GAME_MODE, MF_BYCOMMAND) == (UINT)-1) {
-        // Korean label: "game mode (capture mouse)"
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, RPCR_IDM_GAME_MODE,
-                    L"\uAC8C\uC784 \uBAA8\uB4DC(\uB9C8\uC6B0\uC2A4 \uAC00\uB450\uAE30)");
-        if (!SetWindowSubclass(hwnd, rpcrGameModeSubclassProc, RPCR_GAME_MODE_SUBCLASS_ID, 0)) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "SetWindowSubclass() failed: %lu",
-                        GetLastError());
-        }
-    }
-
-    CheckMenuItem(menu, RPCR_IDM_GAME_MODE, MF_BYCOMMAND | (gameMode ? MF_CHECKED : MF_UNCHECKED));
 }
 
 // rpcr: the exe icon resource (qmake RC_ICONS names it IDI_ICON1)
@@ -1981,10 +1928,6 @@ void Session::exec()
 
     m_InputHandler->setWindow(m_Window);
 
-#ifdef Q_OS_WIN32
-    rpcrSyncGameModeMenu(m_Window, !m_InputHandler->isAbsoluteMouseMode());
-#endif
-
     QSvgRenderer svgIconRenderer(QString(":/res/moonlight.svg"));
     QImage svgImage(ICON_SIZE, ICON_SIZE, QImage::Format_RGBA8888);
     svgImage.fill(0);
@@ -2148,25 +2091,12 @@ void Session::exec()
                 m_InputHandler->setAdaptiveTriggers((uint16_t)(uintptr_t)event.user.data1,
                                                     (DualSenseOutputReport *)event.user.data2);
                 break;
-#ifdef Q_OS_WIN32
-            case SDL_CODE_RPCR_TOGGLE_GAME_MODE:
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Game mode menu selected");
-                m_InputHandler->toggleMouseMode();
-                rpcrSyncGameModeMenu(m_Window, !m_InputHandler->isAbsoluteMouseMode());
-                break;
-#endif
             default:
                 SDL_assert(false);
             }
             break;
 
         case SDL_WINDOWEVENT:
-#ifdef Q_OS_WIN32
-            // Cheap, and covers a window recreated by SDL
-            rpcrSyncGameModeMenu(m_Window, !m_InputHandler->isAbsoluteMouseMode());
-#endif
-
             // Early handling of some events
             switch (event.window.event) {
             case SDL_WINDOWEVENT_FOCUS_LOST:
@@ -2373,18 +2303,7 @@ void Session::exec()
         case SDL_KEYUP:
         case SDL_KEYDOWN:
             presence.runCallbacks();
-#ifdef Q_OS_WIN32
-        {
-            // The mouse mode key combo must update the menu checkmark too
-            bool wasAbsoluteMouseMode = m_InputHandler->isAbsoluteMouseMode();
             m_InputHandler->handleKeyEvent(&event.key);
-            if (wasAbsoluteMouseMode != m_InputHandler->isAbsoluteMouseMode()) {
-                rpcrSyncGameModeMenu(m_Window, !m_InputHandler->isAbsoluteMouseMode());
-            }
-        }
-#else
-            m_InputHandler->handleKeyEvent(&event.key);
-#endif
             break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:

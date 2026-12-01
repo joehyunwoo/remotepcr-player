@@ -54,8 +54,6 @@ win32 {
 
     INCLUDEPATH += $$PWD/../libs/windows/include
     LIBS += ws2_32.lib winmm.lib dxva2.lib ole32.lib gdi32.lib user32.lib d3d9.lib dwmapi.lib dbghelp.lib
-    # rpcr: SetWindowSubclass for the game mode system menu
-    LIBS += comctl32.lib
 }
 macx:!disable-prebuilts {
     !exists($$PWD/../libs/mac) {

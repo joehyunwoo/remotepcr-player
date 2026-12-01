@@ -146,12 +146,6 @@ public:
 
     void setCaptureActive(bool active);
 
-    // rpcr: game mode = relative (captured) mouse, otherwise remote desktop mouse.
-    // Must be called on the SDL main thread, like the key combo.
-    void toggleMouseMode();
-
-    bool isAbsoluteMouseMode() const { return m_AbsoluteMouseMode; }
-
     bool isMouseInVideoRegion(int mouseX, int mouseY, int windowWidth = -1, int windowHeight = -1);
 
     void updateKeyboardGrabState();
